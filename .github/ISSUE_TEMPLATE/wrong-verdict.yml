@@ -1,0 +1,34 @@
+name: Wrong verdict / bug report
+description: Report a function and law for which disprove returned the wrong verdict or failed to audit.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Function and law
+      description: Paste the smallest function + disprove/disproveModel/audit call that reproduces the issue.
+      placeholder: |
+        export function example(x: number) { ... }
+        await disprove(example, { given: [...], holds: { ... } });
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual verdict / output
+      description: Paste the DisproveError message or unexpected pass.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Node.js 24.x, Vitest 5.x, fast-check 5.x, macOS/Linux/Windows"
+    validations:
+      required: true

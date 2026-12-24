@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Interactive Docs & Examples
+    url: https://karamage.github.io/disprove/
+    about: Try the live V8 twin mutant switchboard and read the verification guide.

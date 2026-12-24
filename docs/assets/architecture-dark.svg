@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330" role="img" aria-labelledby="title desc">
+  <title id="title">disprove two-phase falsification architecture</title>
+  <desc id="desc">Phase 1 attacks the code with 1000 fast-check inputs and shrinks counterexamples. If all pass, Phase 2 inspects closures via V8, compiles one in-memory twin with mutant switches, and replays inputs to verify the laws catch injected bugs.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9E9A90"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F06452"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#46C27D"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas: Dark Verification Bench -->
+  <rect width="860" height="330" rx="6" fill="#111210"/>
+  <rect x="0.5" y="0.5" width="859" height="329" rx="6" fill="none" stroke="#2D2D28"/>
+
+  <!-- Header Strip -->
+  <line x1="24" y1="42" x2="836" y2="42" stroke="#2D2D28" stroke-width="1"/>
+  <text x="24" y="28" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="600" letter-spacing="0.08em" fill="#B5B0A4">TWO-PHASE FALSIFICATION PIPELINE</text>
+  <text x="836" y="28" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#858178">IN-MEMORY · ZERO CONFIG · 0.1–0.5s / FN</text>
+
+  <!-- Input Box -->
+  <rect x="24" y="64" width="136" height="104" rx="3" fill="#1A1B18" stroke="#34342E"/>
+  <text x="38" y="86" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="600" letter-spacing="0.06em" fill="#858178">INPUT</text>
+  <text x="38" y="109" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#F0EDE4">fn + laws</text>
+  <text x="38" y="130" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#B5B0A4">given, holds,</text>
+  <text x="38" y="147" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#B5B0A4">matches</text>
+
+  <!-- Arrow Input -> Phase 1 -->
+  <line x1="160" y1="116" x2="188" y2="116" stroke="#9E9A90" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <!-- Phase 1 Box -->
+  <rect x="190" y="64" width="224" height="104" rx="3" fill="#171815" stroke="#525148" stroke-width="1.2"/>
+  <text x="206" y="86" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700" letter-spacing="0.06em" fill="#F0EDE4">01 / ATTACK THE CODE</text>
+  <line x1="206" y1="94" x2="398" y2="94" stroke="#2D2D28"/>
+  <text x="206" y="115" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#D4D0C5">fast-check runs 1,000 inputs</text>
+  <text x="206" y="135" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#D4D0C5">and shrinks any failure to the</text>
+  <text x="206" y="155" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#D4D0C5">minimal counterexample.</text>
+
+  <!-- Phase 1 Failure Drop -->
+  <line x1="302" y1="168" x2="302" y2="196" stroke="#F06452" stroke-width="1.4" marker-end="url(#arrow-red)"/>
+  <rect x="220" y="202" width="164" height="28" rx="2" fill="#2A1614" stroke="#F06452" stroke-width="1.2"/>
+  <text x="302" y="220" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700" letter-spacing="0.05em" fill="#F06452">DISPROVED (FIX CODE)</text>
+
+  <!-- Arrow Phase 1 -> Phase 2 -->
+  <line x1="414" y1="116" x2="484" y2="116" stroke="#9E9A90" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <text x="449" y="105" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="#B5B0A4">all pass</text>
+
+  <!-- Phase 2 Box -->
+  <rect x="492" y="64" width="228" height="104" rx="3" fill="#171815" stroke="#525148" stroke-width="1.2"/>
+  <text x="508" y="86" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700" letter-spacing="0.06em" fill="#F0EDE4">02 / ATTACK THE TEST</text>
+  <line x1="508" y1="94" x2="704" y2="94" stroke="#2D2D28"/>
+  <text x="508" y="115" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#D4D0C5">Compiles 1 V8 twin with every</text>
+  <text x="508" y="135" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#D4D0C5">bug behind a switch. Replays</text>
+  <text x="508" y="155" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#D4D0C5">inputs—no files touched.</text>
+
+  <!-- Phase 2 Failure Drop -->
+  <line x1="606" y1="168" x2="606" y2="196" stroke="#F06452" stroke-width="1.4" marker-end="url(#arrow-red)"/>
+  <rect x="521" y="202" width="170" height="28" rx="2" fill="#2A1614" stroke="#F06452" stroke-width="1.2"/>
+  <text x="606" y="220" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700" letter-spacing="0.05em" fill="#F06452">WEAK (TIGHTEN LAWS)</text>
+
+  <!-- Arrow Phase 2 -> Verified -->
+  <line x1="720" y1="116" x2="748" y2="116" stroke="#46C27D" stroke-width="1.4" marker-end="url(#arrow-green)"/>
+
+  <!-- Verified Box -->
+  <rect x="754" y="76" width="82" height="80" rx="3" fill="#13251B" stroke="#46C27D" stroke-width="1.4"/>
+  <text x="795" y="109" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="700" letter-spacing="0.05em" fill="#46C27D">PASS</text>
+  <text x="795" y="128" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" fill="#46C27D">code +</text>
+  <text x="795" y="142" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" fill="#46C27D">laws hold</text>
+
+  <!-- Bottom V8 Twin Switch Strip -->
+  <rect x="24" y="250" width="812" height="60" rx="3" fill="#1A1B18" stroke="#2D2D28"/>
+  <text x="40" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="#9E9A90">HOW THE V8 TWIN WORKS (1 COMPILATION, N INSTANT MUTANTS)</text>
+  <text x="40" y="295" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" xml:space="preserve"><tspan fill="#858178">yours: </tspan><tspan fill="#F0EDE4">if (left &lt;= 0) break;</tspan><tspan fill="#F06452">   →   </tspan><tspan fill="#858178">twin: </tspan><tspan fill="#F0EDE4">if (</tspan><tspan font-weight="700" fill="#F06452">__disprove__(7)</tspan><tspan fill="#F0EDE4"> ? left &lt; 0 : left &lt;= 0) break;</tspan></text>
+</svg>

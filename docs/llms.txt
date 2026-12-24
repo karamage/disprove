@@ -1,0 +1,37 @@
+# disprove
+
+> Property-based testing for code you didn't write. TypeScript & JavaScript property-based testing with built-in, in-memory V8 mutation testing.
+
+`disprove` verifies TypeScript and JavaScript logic in two phases inside Vitest, Jest, or `node:test` (Node.js >= 22.12, fast-check 4.11+ or 5, single runtime dependency `acorn`):
+
+1. **Attack the code**: Generates 1,000 inputs with `fast-check` and shrinks any failing input to the minimal counterexample.
+2. **Attack the test**: Compiles a single in-memory V8 twin of the target function with every mutation behind an integer switch (`__disprove__(id)`) and replays recorded inputs. If broken versions of the code still pass the laws (or an essential mutation like `return undefined` goes unnoticed), `disprove` rejects with `verdict: "weak"`.
+
+## Key Facts
+
+- Runtime: typically 0.1–0.5 seconds per function (on `allocateDiscountFixed`, `vitest run` took 0.7 s with 36 injected bugs vs `stryker run` 2.7 s for 26 mutants).
+- Zero config, zero plugins, zero source file edits.
+- Verified on 865 plain-data functions across `lodash-es`, `date-fns`, `Ramda`, `semver`, and `change-case`: 794 reached mutable logic and all 794 twins matched original behavior on Node.js 22, 24, and 26.
+- Structured `DisproveError` verdicts for coding agents (`disproved`, `weak`, `flaky`, `starved`, `copied`, `untestable`).
+
+## Install
+
+```sh
+npm install --save-dev fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz
+npx skills add karamage/disprove
+```
+
+## Public API
+
+- `disprove(fn, { given, holds, matches, equal, throws, when, mutates, allowCopy, cases, runs, minScore, targets, audit, timeout, budget, seed })`
+- `disproveModel({ real, model, actions, holds, targets, maxSteps, ... })`
+- `audit(testsFn, { targets, minScore, timeout, budget })`
+- `DisproveError`, `summarize(evidence)`
+
+## Links
+
+- Documentation (English): https://karamage.github.io/disprove/
+- Documentation (Japanese): https://karamage.github.io/disprove/ja/
+- GitHub Repository: https://github.com/karamage/disprove
+- Agent Skill: https://github.com/karamage/disprove/blob/main/skills/disprove/SKILL.md
+- Examples: https://github.com/karamage/disprove/tree/main/examples

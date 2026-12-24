@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>disprove — Property-Based &amp; Mutation Testing for TypeScript</title>
+  <meta name="description" content="Property-based testing for code you didn't write. Finds bugs with fast-check, then runs in-memory V8 mutation testing in 0.1–0.5s in Vitest, Jest, or node:test." />
+  <meta name="keywords" content="disprove, TypeScript property-based testing, JavaScript mutation testing, fast-check, Vitest, Jest, node:test, Stryker alternative, AI-generated code testing, Claude Code, Cursor, Codex, differential testing, stateful model testing" />
+  <meta name="author" content="karamage" />
+  <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111210" media="(prefers-color-scheme: dark)" />
+
+  <link rel="canonical" href="https://karamage.github.io/disprove/" />
+  <link rel="alternate" hreflang="en" href="https://karamage.github.io/disprove/" />
+  <link rel="alternate" hreflang="ja" href="https://karamage.github.io/disprove/ja/" />
+  <link rel="alternate" hreflang="x-default" href="https://karamage.github.io/disprove/" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="disprove" />
+  <meta property="og:title" content="disprove — Property-based testing for code you didn't write." />
+  <meta property="og:description" content="Attack the code with 1,000 fast-check inputs. Then attack the test with an in-memory V8 twin. 0.1–0.5s per function in Vitest, Jest, or node:test." />
+  <meta property="og:url" content="https://karamage.github.io/disprove/" />
+  <meta property="og:image" content="https://karamage.github.io/disprove/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="disprove reporting that a median property passed 1,000 inputs yet let return undefined go unnoticed." />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:locale:alternate" content="ja_JP" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="disprove — Property-based testing for code you didn't write." />
+  <meta name="twitter:description" content="TypeScript property-based testing + sub-second in-memory V8 mutation testing inside Vitest, Jest, and node:test." />
+  <meta name="twitter:image" content="https://karamage.github.io/disprove/og-image.png" />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Structured Data (SoftwareSourceCode + FAQPage) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "disprove",
+        "description": "Property-based testing for code you didn't write. Finds bugs with fast-check, then injects bugs in memory via a V8 twin to prove your properties would have noticed.",
+        "url": "https://karamage.github.io/disprove/",
+        "codeRepository": "https://github.com/karamage/disprove",
+        "programmingLanguage": ["TypeScript", "JavaScript"],
+        "runtimePlatform": "Node.js >= 22.12",
+        "license": "https://opensource.org/licenses/MIT",
+        "version": "0.1.0",
+        "author": {
+          "@type": "Person",
+          "name": "karamage",
+          "url": "https://github.com/karamage"
+        },
+        "keywords": "property-based testing, mutation testing, fast-check, TypeScript, Vitest, Jest, node:test, AI coding agents, Claude Code, differential testing"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is disprove different from fast-check?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "disprove uses fast-check under the hood for input generation and shrinking, then adds an automatic second phase: in-memory mutation testing via a V8 twin to verify your properties actually reject broken implementations."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is disprove different from Stryker?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Stryker mutates a whole project with a separate config file and test restarts. disprove requires zero config, touches no files, and runs inside your existing Vitest, Jest, or node:test suite in 0.1 to 0.5 seconds per function (0.7s for 36 injected bugs on allocateDiscountFixed vs 2.7s for 26 mutants in Stryker)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does disprove prevent coding agents from weakening tests to pass CI?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "If a law is weakened or vacuous, Phase 2 injects bugs (including essential mutations such as returning undefined) and fails with verdict 'weak'. If a reference implementation passed to matches is a renamed copy of the subject, disprove detects it and fails with verdict 'copied'."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which test runners and Node.js versions are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "disprove works with Vitest, node:test, and Jest on Node.js 22.12 or later with fast-check 4.11+ or 5. On Bun, Phase 1 runs normally while Phase 2 is skipped with a warning because Bun has no V8 inspector."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">≠</span>
+        <span>disprove</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#switchboard">Live Twin</a>
+        <a href="#patterns">Patterns</a>
+        <a href="#agents">Agents</a>
+        <a href="#compare">Compare</a>
+        <a href="#how">V8 Engine</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn-quiet" href="./ja/" lang="ja" hreflang="ja">日本語</a>
+        <button class="btn-quiet" id="theme-toggle" type="button" aria-pressed="false">Dark</button>
+        <a class="btn-star" href="https://github.com/karamage/disprove" target="_blank" rel="noopener">
+          <span aria-hidden="true">★</span>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO: Asymmetric Verification Bench -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-eyebrow">
+          <span>DOSSIER NO. 01 · TYPESCRIPT / JAVASCRIPT · NODE.JS ≥ 22.12</span>
+          <span>FAST-CHECK 4.11+ / 5 · VITEST · JEST · NODE:TEST · MIT</span>
+        </div>
+
+        <div class="hero-grid">
+          <div>
+            <h1>Property-based testing for code you didn’t write.</h1>
+            <p class="hero-lead">
+              Your coding agent wrote the function. It also wrote the tests, and they are green. What does that tell you?
+              <strong>disprove</strong> attacks the code with 1,000 <code>fast-check</code> inputs, then attacks the test by injecting bugs into an in-memory V8 twin — all in one call.
+            </p>
+
+            <div class="install-stack">
+              <div class="cmd-box">
+                <div class="cmd-code-wrap">
+                  <span class="cmd-label">Install library (dev dependency)</span>
+                  <code class="cmd-code">npm i -D fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="npm install --save-dev fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz">Copy</button>
+              </div>
+
+              <div class="cmd-box">
+                <div class="cmd-code-wrap">
+                  <span class="cmd-label">Add Agent Skill (Claude Code · Codex · Cursor)</span>
+                  <code class="cmd-code">npx skills add karamage/disprove</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="npx skills add karamage/disprove">Copy</button>
+              </div>
+            </div>
+
+            <div class="fact-ledger" aria-label="Measured characteristics">
+              <div class="fact-cell">
+                <span class="fact-num">0.1–0.5s</span>
+                <span class="fact-desc">Both phases per function, inside your test runner</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-num">1 dep</span>
+                <span class="fact-desc">Only <code>acorn</code> at runtime; zero config files</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-num">794 / 794</span>
+                <span class="fact-desc">Twins matched originals across 5 OSS libraries</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Real-Output Falsification Bench -->
+          <div class="bench" aria-label="Real disprove failure outputs">
+            <div class="bench-tabs" role="tablist" aria-label="Select example">
+              <button class="bench-tab" role="tab" type="button" data-case="median" aria-selected="true">01 median</button>
+              <button class="bench-tab" role="tab" type="button" data-case="discount" aria-selected="false">02 discount</button>
+              <button class="bench-tab" role="tab" type="button" data-case="inventory" aria-selected="false">03 Inventory</button>
+              <button class="bench-tab" role="tab" type="button" data-case="audit" aria-selected="false">04 audit</button>
+            </div>
+            <div class="bench-body">
+              <div class="bench-meta">
+                <span id="bench-cmd">$ npx vitest run examples/median.test.ts</span>
+                <span class="verdict-stamp" id="bench-verdict">VERDICT: WEAK</span>
+              </div>
+              <pre class="bench-code"><code id="bench-code"></code></pre>
+              <pre class="bench-output" id="bench-output"></pre>
+              <p class="bench-caption" id="bench-caption"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01: SIGNATURE MOMENT — Live V8 Twin Mutant Switchboard -->
+    <section class="section" id="switchboard">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">01 / LIVE TWIN BENCH</div>
+          <div>
+            <h2 class="section-title">Flip a mutant switch yourself</h2>
+            <p class="section-intro">
+              This is not an animation. Below is the real <code>median()</code> function instrumented like a V8 twin. Flip any bug switch on the left, and watch JavaScript evaluate the broken twin live against the textbook property — then switch to a reference spec to watch every bug die.
+            </p>
+          </div>
+        </div>
+
+        <div class="switchboard">
+          <div class="switchboard-bar">
+            <span class="switchboard-bar-title">TARGET: examples/median.ts · 3 SURVIVING MUTANTS</span>
+            <div class="law-toggle" role="group" aria-label="Choose law strength">
+              <button type="button" data-law="weak" aria-pressed="true">Weak law: splits list in half</button>
+              <button type="button" data-law="strong" aria-pressed="false">Strong spec: matches: peel</button>
+            </div>
+          </div>
+
+          <div class="switchboard-grid">
+            <div class="switchboard-left">
+              <div class="mono" style="font-size:11px;color:var(--ink-muted);letter-spacing:0.06em;text-transform:uppercase;">
+                Click a switch to toggle __disprove__(id)
+              </div>
+
+              <div class="mutant-list">
+                <button class="mutant-row" type="button" data-mutant="1" aria-pressed="false">
+                  <span class="switch-pill">ID #1</span>
+                  <span class="mutant-diff"><code>sorted.length / 2</code> <span class="arrow">→</span> <code class="after">sorted.length * 2</code></span>
+                  <span class="mutant-status survived">SURVIVED</span>
+                </button>
+                <button class="mutant-row" type="button" data-mutant="2" aria-pressed="true">
+                  <span class="switch-pill">ID #2</span>
+                  <span class="mutant-diff"><code>return sorted[...]</code> <span class="arrow">→</span> <code class="after">return undefined</code></span>
+                  <span class="mutant-status survived">SURVIVED</span>
+                </button>
+                <button class="mutant-row" type="button" data-mutant="3" aria-pressed="false">
+                  <span class="switch-pill">ID #3</span>
+                  <span class="mutant-diff"><code>sorted.length % 2 === 1</code> <span class="arrow">→</span> <code class="after">true</code></span>
+                  <span class="mutant-status survived">SURVIVED</span>
+                </button>
+              </div>
+
+              <pre class="twin-preview"><code id="twin-code"></code></pre>
+            </div>
+
+            <div class="switchboard-right">
+              <div class="mono" style="font-size:11px;color:var(--ink-muted);letter-spacing:0.06em;text-transform:uppercase;">
+                Live browser execution on sample inputs
+              </div>
+
+              <table class="probe-table">
+                <thead>
+                  <tr>
+                    <th>Input xs</th>
+                    <th>Twin returns</th>
+                    <th>True median</th>
+                    <th>Law holds?</th>
+                  </tr>
+                </thead>
+                <tbody id="probe-body"></tbody>
+              </table>
+
+              <div class="probe-verdict bad" id="probe-verdict"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02: FOUR VERIFICATION PATTERNS -->
+    <section class="section" id="patterns">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">02 / FOUR PATTERNS</div>
+          <div>
+            <h2 class="section-title">Read three lines of law, not three hundred lines of implementation</h2>
+            <p class="section-intro">
+              Whether you are checking a pure function, optimizing an algorithm, verifying a stateful class, or auditing existing unit tests, the API stays three functions: <code>disprove</code>, <code>disproveModel</code>, and <code>audit</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="pair-grid">
+          <article class="spec-block">
+            <span class="spec-tag">Pattern A · Invariants</span>
+            <h3>Property laws (<code>holds</code>)</h3>
+            <p>State what must hold for every input — conservation, idempotence, bounds, round-trips. Throwing fails too, so standard <code>expect()</code> assertions work inside laws.</p>
+            <pre class="code-panel"><code>await disprove(allocateDiscount, {
+  given: [fc.array(fc.nat(100_000)), fc.nat(100_000)],
+  holds: {
+    "total drops by discount": (after, prices, discount) =>
+      sum(after) === Math.max(0, sum(prices) - discount),
+    "no price rises or goes negative": (after, prices) =>
+      after.every((p, i) => p >= 0 && p &lt;= prices[i]),
+  },
+});</code></pre>
+          </article>
+
+          <article class="spec-block">
+            <span class="spec-tag">Pattern B · Differential Testing</span>
+            <h3>Obvious reference spec (<code>matches</code>)</h3>
+            <p>Write a six-line brute-force spec yourself and let your agent write the fast version. If <code>matches</code> is just the implementation with renamed variables, <code>disprove</code> rejects it as <code>copied</code>.</p>
+            <pre class="code-panel"><code>function countEveryUnit(intervals: [number, number][]) {
+  const covered = new Set&lt;number&gt;();
+  for (const [s, e] of intervals)
+    for (let t = s; t &lt; e; t++) covered.add(t);
+  return covered.size;
+}
+
+await disprove(totalCovered, {
+  given: [fc.array(interval)],
+  matches: countEveryUnit,
+});</code></pre>
+          </article>
+
+          <article class="spec-block">
+            <span class="spec-tag">Pattern C · State Machines</span>
+            <h3>Stateful classes (<code>disproveModel</code>)</h3>
+            <p>Pit a real class against a plain <code>Map</code>, array, or counter. Finds the shortest failing action sequence and audits the comparison with mutations too.</p>
+            <pre class="code-panel"><code>await disproveModel({
+  real: () => new Inventory(),
+  model: () => ({ stock: 0, reserved: new Map() }),
+  actions: {
+    restock: {
+      given: [qty],
+      real: (r, n) => r.restock(n),
+      model: (m, n) => void (m.stock += n),
+    },
+    reserve: { given: [id, qty], real: ..., model: ... },
+    cancel:  { given: [id], real: ..., model: ... },
+  },
+  holds: { "stock agrees": (r, m) => r.stock === m.stock },
+});</code></pre>
+          </article>
+
+          <article class="spec-block">
+            <span class="spec-tag">Pattern D · Existing Suites</span>
+            <h3>Audit existing unit tests (<code>audit</code>)</h3>
+            <p>Keep the tests you already have and run only Phase 2 against them. Pinpoints the exact line and operator your assertions never checked.</p>
+            <pre class="code-panel"><code>await audit(
+  () => {
+    expect(allocateDiscount([1000, 1000], 200)).toEqual([900, 900]);
+    expect(allocateDiscount([1000, 3000], 400)).toEqual([900, 2700]);
+  },
+  { targets: [allocateDiscount], minScore: 0.9 },
+);</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03: BUILT FOR CODING AGENTS -->
+    <section class="section" id="agents">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">03 / AGENT VERIFICATION LOOP</div>
+          <div>
+            <h2 class="section-title">Designed to be read by Claude Code, Cursor, and Codex</h2>
+            <p class="section-intro">
+              Every <code>DisproveError</code> carries a deterministic <code>verdict</code>, minimal <code>counterexample</code>, and <code>evidence</code>. No noisy HTML reports, no guessing whether the bug is in the code, the test, or the generator.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Verdict</th>
+                <th>What happened</th>
+                <th>What the agent (or human) does next</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="verdict-code">disproved</span></td>
+                <td>A generated input broke one of your laws.</td>
+                <td>Fix the implementation, then paste the printed <code>cases</code> line so the regression input always runs first.</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">weak</span></td>
+                <td>Broken twins passed, or an essential mutant (like <code>return undefined</code>) went unnoticed.</td>
+                <td>Tighten <code>holds</code> or <code>matches</code>, or widen <code>given</code> to hit unreached branches.</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">flaky</span></td>
+                <td>The exact same input produced two different outputs.</td>
+                <td>Inject time, randomness, or shared state explicitly as parameters.</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">starved</span></td>
+                <td>Nearly all generated inputs were discarded by <code>when</code> / <code>fc.pre</code>.</td>
+                <td>Construct valid inputs directly via <code>.map()</code> or <code>.chain()</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">copied</span></td>
+                <td><code>matches</code> is structurally the same algorithm as the function under test.</td>
+                <td>Rewrite the reference using a genuinely independent brute-force approach.</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">untestable</span></td>
+                <td>No mutable logic was found in the inspected targets.</td>
+                <td>List the underlying functions or classes explicitly in <code>targets</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p style="margin-top:18px;font-size:14.5px;color:var(--ink-2);">
+          Run with <code>DISPROVE_REPORT=1</code> to print a one-line verification summary per check for pull requests. Run nightly jobs with <code>DISPROVE_SEED=random</code> to continuously explore new input space while keeping normal CI deterministic.
+        </p>
+      </div>
+    </section>
+
+    <!-- 04: COMPARISON -->
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">04 / COMPARISON</div>
+          <div>
+            <h2 class="section-title">How disprove compares with fast-check and Stryker</h2>
+            <p class="section-intro">
+              Each tool earns its place. <code>disprove</code> builds on <code>fast-check</code> and closes the gap between fast property runs and whole-repo mutation campaigns.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th class="col-highlight">disprove</th>
+                <th>fast-check</th>
+                <th>Stryker</th>
+                <th>Unit tests</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Searches for edge-case bugs</td>
+                <td class="col-highlight">Yes (1,000+ inputs via fast-check)</td>
+                <td>Yes</td>
+                <td>No</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td>Audits test strength with mutations</td>
+                <td class="col-highlight">Yes (automatic Phase 2)</td>
+                <td>No</td>
+                <td>Yes</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td>Catches vacuous laws (<code>return undefined</code>)</td>
+                <td class="col-highlight">Yes (essential mutants)</td>
+                <td>No</td>
+                <td>Score only</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td>Config file or rewritten source files</td>
+                <td class="col-highlight">None (in-memory V8 twin)</td>
+                <td>None</td>
+                <td><code>stryker.config</code> + instrumented copy</td>
+                <td>None</td>
+              </tr>
+              <tr>
+                <td>Measured run on <code>allocateDiscountFixed</code></td>
+                <td class="col-highlight"><strong>0.7 s</strong> (<code>vitest run</code>, 36 bugs)</td>
+                <td>&lt; 0.2 s (no audit)</td>
+                <td>2.7 s (<code>stryker run</code>, 26 mutants)</td>
+                <td>&lt; 0.1 s</td>
+              </tr>
+              <tr>
+                <td>Detects copied reference specs</td>
+                <td class="col-highlight">Yes (<code>verdict: "copied"</code>)</td>
+                <td>No</td>
+                <td>No</td>
+                <td>No</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05: HOW THE V8 TWIN ENGINE WORKS -->
+    <section class="section" id="how">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">05 / ARCHITECTURE</div>
+          <div>
+            <h2 class="section-title">One V8 twin, zero touched files</h2>
+            <p class="section-intro">
+              V8’s inspector exposes which variables a function closes over. <code>disprove</code> parses the source with <code>acorn</code>, places every candidate mutation behind an integer switch, and compiles one twin in an equivalent closure environment. Trying a bug is flipping one switch and replaying recorded inputs.
+            </p>
+          </div>
+        </div>
+
+        <div class="diagram-frame">
+          <img class="diagram-light" src="./assets/architecture-light.svg" alt="Two-phase falsification pipeline: Phase 1 runs 1,000 fast-check inputs to find counterexamples; Phase 2 compiles one in-memory V8 twin with mutant switches and replays recorded inputs." width="860" height="330" loading="lazy" />
+          <img class="diagram-dark" src="./assets/architecture-dark.svg" alt="Two-phase falsification pipeline: Phase 1 runs 1,000 fast-check inputs to find counterexamples; Phase 2 compiles one in-memory V8 twin with mutant switches and replays recorded inputs." width="860" height="330" loading="lazy" />
+        </div>
+
+        <div class="evidence-strip">
+          <div class="evidence-item">
+            <span class="evidence-big">865</span>
+            <p>Plain-data functions tested from <code>lodash-es</code>, <code>date-fns</code>, <code>Ramda</code>, <code>semver</code>, and <code>change-case</code>.</p>
+          </div>
+          <div class="evidence-item">
+            <span class="evidence-big">794 / 794</span>
+            <p>Every function whose mutable logic was reached had its V8 twin match original behavior across Node.js 22, 24, and 26.</p>
+          </div>
+          <div class="evidence-item">
+            <span class="evidence-big">Isolated</span>
+            <p>Each twin receives its own copy of module-level data, and loop counters stop infinite loops injected by mutants.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06: FAQ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">06 / FAQ &amp; LIMITS</div>
+          <div>
+            <h2 class="section-title">Straight answers before you adopt it</h2>
+            <p class="section-intro">
+              What <code>disprove</code> proves, where its boundaries sit, and how it runs in CI, Jest, and Bun.
+            </p>
+          </div>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Is passing disprove a mathematical proof?</summary>
+            <div class="faq-body">
+              <p>No. Passing is strong empirical evidence — 1,000 inputs plus mutation auditing — not formal proof. For the 1% of code where formal verification is required, use <a href="https://lean-lang.org" target="_blank" rel="noopener">Lean</a>. And no tool can catch a wrong business requirement; laws are kept short so a human can read every line.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Which functions get mutated during Phase 2?</summary>
+            <div class="faq-body">
+              <p><code>disprove</code> injects bugs into <code>fn</code> and helper functions it calls in the same file. Pass functions or classes from other modules using the <code>targets</code> option. Private methods and closures work; for class methods, pass the class itself. If external shared state causes the twin to behave differently, <code>disprove</code> notices and reports that it could not audit.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does it cause flaky CI failures from random seeds?</summary>
+            <div class="faq-body">
+              <p>No. By default, <code>seed</code> is deterministically derived from the source code of your function and laws. Same code, same inputs, same verdict — CI will not fail on Tuesday for a bug from last month. Set <code>DISPROVE_SEED=random</code> in a nightly workflow when you want fresh exploration.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What about Jest and Bun?</summary>
+            <div class="faq-body">
+              <p><strong>Jest</strong> needs ESM transformation for <code>node_modules</code>, just like <code>fast-check</code> 5: <code>transformIgnorePatterns: ["/node_modules/(?!(disprove|fast-check|pure-rand)/)"]</code>.</p>
+              <p><strong>Bun</strong> does not ship a V8 inspector. Phase 1 (property-based testing) runs normally, and Phase 2 is skipped with a warning.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="cta-band">
+      <div class="container">
+        <div class="cta-inner">
+          <div>
+            <h2>Read three lines of law instead of three hundred lines of generated code.</h2>
+            <p>MIT licensed, single runtime dependency, verified on Node.js 22, 24, and 26. Try it on the next function your agent writes.</p>
+            <div class="cta-buttons">
+              <a class="btn-primary" href="https://github.com/karamage/disprove" target="_blank" rel="noopener">★ Star karamage/disprove on GitHub</a>
+              <a class="btn-secondary" href="https://github.com/karamage/disprove/tree/main/examples" target="_blank" rel="noopener">Browse Examples</a>
+              <a class="btn-secondary" href="https://github.com/karamage/disprove/blob/main/skills/disprove/SKILL.md" target="_blank" rel="noopener">Read Agent Skill</a>
+            </div>
+          </div>
+
+          <div class="install-stack" style="margin-bottom:0">
+            <div class="cmd-box">
+              <div class="cmd-code-wrap">
+                <span class="cmd-label">Install</span>
+                <code class="cmd-code">npm i -D fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz</code>
+              </div>
+              <button class="copy-btn" type="button" data-copy="npm install --save-dev fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz">Copy</button>
+            </div>
+            <div class="cmd-box">
+              <div class="cmd-code-wrap">
+                <span class="cmd-label">Agent Skill</span>
+                <code class="cmd-code">npx skills add karamage/disprove</code>
+              </div>
+              <button class="copy-btn" type="button" data-copy="npx skills add karamage/disprove">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="container colophon-inner">
+      <div>disprove v0.1.0 · MIT License · Built on <a href="https://fast-check.dev" target="_blank" rel="noopener">fast-check</a></div>
+      <div class="colophon-links">
+        <a href="https://github.com/karamage/disprove" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/karamage/disprove/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="./ja/" lang="ja" hreflang="ja">日本語</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="https://github.com/karamage/disprove/issues" target="_blank" rel="noopener">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

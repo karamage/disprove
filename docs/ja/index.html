@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>disprove — TypeScript向けプロパティベース＆ミューテーションテスト</title>
+  <meta name="description" content="自分が書いていないコードのためのプロパティベーステスト。fast-checkで反例を探し、V8上の双子関数へのバグ注入でテストの強さまで0.1〜0.5秒で検証。Vitest・Jest・node:test対応。" />
+  <meta name="keywords" content="disprove, TypeScript, プロパティベーステスト, ミューテーションテスト, fast-check, Vitest, Jest, node:test, Stryker 比較, AI生成コード テスト, Claude Code, Cursor, Codex, 差分テスト" />
+  <meta name="author" content="karamage" />
+  <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111210" media="(prefers-color-scheme: dark)" />
+
+  <link rel="canonical" href="https://karamage.github.io/disprove/ja/" />
+  <link rel="alternate" hreflang="en" href="https://karamage.github.io/disprove/" />
+  <link rel="alternate" hreflang="ja" href="https://karamage.github.io/disprove/ja/" />
+  <link rel="alternate" hreflang="x-default" href="https://karamage.github.io/disprove/" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="disprove" />
+  <meta property="og:title" content="disprove — 自分が書いていないコードのための、プロパティベーステスト。" />
+  <meta property="og:description" content="fast-checkで1000件の入力を流し、V8上の双子関数へのバグ注入でテストの穴まで暴く。設定不要、1関数0.1〜0.5秒。Vitest・Jest・node:test対応。" />
+  <meta property="og:url" content="https://karamage.github.io/disprove/ja/" />
+  <meta property="og:image" content="https://karamage.github.io/disprove/og-image-ja.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="中央値の性質が1000件の入力で通ったあと、return undefined を見逃していることを disprove が報告している画面" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta property="og:locale:alternate" content="en_US" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="disprove — 自分が書いていないコードのための、プロパティベーステスト。" />
+  <meta name="twitter:description" content="TypeScript/JS向けプロパティベーステスト＋インメモリV8ミューテーションテスト。AI生成コードとテストの両方を0.1〜0.5秒で検証。" />
+  <meta name="twitter:image" content="https://karamage.github.io/disprove/og-image-ja.png" />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../styles.css" />
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "disprove",
+        "description": "自分が書いていないコードのためのプロパティベーステスト。fast-checkでバグを探し、V8上の双子関数へのインメモリ・ミューテーションテストで性質の強さを検証する。",
+        "url": "https://karamage.github.io/disprove/ja/",
+        "codeRepository": "https://github.com/karamage/disprove",
+        "programmingLanguage": ["TypeScript", "JavaScript"],
+        "runtimePlatform": "Node.js >= 22.12",
+        "license": "https://opensource.org/licenses/MIT",
+        "version": "0.1.0",
+        "inLanguage": "ja",
+        "author": {
+          "@type": "Person",
+          "name": "karamage",
+          "url": "https://github.com/karamage"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "fast-check 単体との違いは何ですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "disproveはfast-checkで入力生成と最小反例への縮小を行ったあと、自動で第2段階（V8上の双子関数を使ったインメモリ・ミューテーションテスト）を実行し、テスト側の穴や甘さまで検出します。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Stryker との違いは何ですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Strykerは設定ファイルを用意してプロジェクト全体のファイルを書き換えながら再実行します。disproveは設定ファイルもファイル書き換えも不要で、Vitest・Jest・node:testの中で1関数あたり0.1〜0.5秒で完了します。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "AIコーディングエージェントがテストを緩めてグリーンにするのを防げますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "はい。性質を緩めると第2段階のバグ注入でverdict: weakになり落ちます。またmatchesに実装のコピーを渡した場合はverdict: copiedで拒否します。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へスキップ</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">≠</span>
+        <span>disprove</span>
+      </a>
+
+      <nav class="nav-links" aria-label="主要ナビゲーション">
+        <a href="#switchboard">双子体験</a>
+        <a href="#patterns">4つの使い方</a>
+        <a href="#agents">エージェント</a>
+        <a href="#compare">比較</a>
+        <a href="#how">仕組み</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn-quiet" href="../" lang="en" hreflang="en">English</a>
+        <button class="btn-quiet" id="theme-toggle" type="button" aria-pressed="false">ダーク</button>
+        <a class="btn-star" href="https://github.com/karamage/disprove" target="_blank" rel="noopener">
+          <span aria-hidden="true">★</span>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-eyebrow">
+          <span>検算台帳 01 · TYPESCRIPT / JAVASCRIPT · NODE.JS ≥ 22.12</span>
+          <span>FAST-CHECK 4.11+ / 5 · VITEST · JEST · NODE:TEST · MIT</span>
+        </div>
+
+        <div class="hero-grid">
+          <div>
+            <h1>自分が書いていない<br>コードのための、<br>プロパティベーステスト。</h1>
+            <p class="hero-lead">
+              エージェントが関数を書き、テストも書き、すべてグリーンになりました。そのグリーンは何を保証していますか？
+              <strong>disprove</strong> は <code>fast-check</code> で1000件の入力を流し、通ったあとにメモリ上のV8双子へバグを注入して「テストの穴」まで1回の呼び出しで暴きます。
+            </p>
+
+            <div class="install-stack">
+              <div class="cmd-box">
+                <div class="cmd-code-wrap">
+                  <span class="cmd-label">インストール（devDependency）</span>
+                  <code class="cmd-code">npm i -D fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="npm install --save-dev fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz">コピー</button>
+              </div>
+
+              <div class="cmd-box">
+                <div class="cmd-code-wrap">
+                  <span class="cmd-label">エージェント用スキル（Claude Code · Codex · Cursor）</span>
+                  <code class="cmd-code">npx skills add karamage/disprove</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="npx skills add karamage/disprove">コピー</button>
+              </div>
+            </div>
+
+            <div class="fact-ledger" aria-label="実測スペック">
+              <div class="fact-cell">
+                <span class="fact-num">0.1〜0.5秒</span>
+                <span class="fact-desc">2段階あわせた1関数あたりの実行時間</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-num">依存1つ</span>
+                <span class="fact-desc">実行時依存は <code>acorn</code> のみ・設定不要</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-num">794 / 794</span>
+                <span class="fact-desc">主要OSS 5ライブラリで双子の一致を検証済</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bench" aria-label="disprove の実出力ベンチ">
+            <div class="bench-tabs" role="tablist" aria-label="サンプル選択">
+              <button class="bench-tab" role="tab" type="button" data-case="median" aria-selected="true">01 median</button>
+              <button class="bench-tab" role="tab" type="button" data-case="discount" aria-selected="false">02 discount</button>
+              <button class="bench-tab" role="tab" type="button" data-case="inventory" aria-selected="false">03 Inventory</button>
+              <button class="bench-tab" role="tab" type="button" data-case="audit" aria-selected="false">04 audit</button>
+            </div>
+            <div class="bench-body">
+              <div class="bench-meta">
+                <span id="bench-cmd">$ npx vitest run examples/median.test.ts</span>
+                <span class="verdict-stamp" id="bench-verdict">VERDICT: WEAK</span>
+              </div>
+              <pre class="bench-code"><code id="bench-code"></code></pre>
+              <pre class="bench-output" id="bench-output"></pre>
+              <p class="bench-caption" id="bench-caption"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01: LIVE TWIN SWITCHBOARD -->
+    <section class="section" id="switchboard">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">01 / LIVE TWIN BENCH</div>
+          <div>
+            <h2 class="section-title">ミュータント・スイッチを自分で切り替えてみる</h2>
+            <p class="section-intro">
+              アニメーションではありません。ブラウザ上の JavaScript で実際の <code>median()</code> の双子を動かしています。左のスイッチを押してバグを注入し、「中央値の教科書的定義」が <code>return undefined</code> を通してしまう瞬間を確かめてください。
+            </p>
+          </div>
+        </div>
+
+        <div class="switchboard">
+          <div class="switchboard-bar">
+            <span class="switchboard-bar-title">対象: examples/median.ts · 見逃された3つの変異</span>
+            <div class="law-toggle" role="group" aria-label="性質の強さを切替">
+              <button type="button" data-law="weak" aria-pressed="true">弱い性質：リストを半分に分ける</button>
+              <button type="button" data-law="strong" aria-pressed="false">強い仕様：matches: peel</button>
+            </div>
+          </div>
+
+          <div class="switchboard-grid">
+            <div class="switchboard-left">
+              <div class="mono" style="font-size:11px;color:var(--ink-muted);letter-spacing:0.06em;">
+                クリックで __disprove__(id) スイッチを ON / OFF
+              </div>
+
+              <div class="mutant-list">
+                <button class="mutant-row" type="button" data-mutant="1" aria-pressed="false">
+                  <span class="switch-pill">ID #1</span>
+                  <span class="mutant-diff"><code>sorted.length / 2</code> <span class="arrow">→</span> <code class="after">sorted.length * 2</code></span>
+                  <span class="mutant-status survived">見逃し (SURVIVED)</span>
+                </button>
+                <button class="mutant-row" type="button" data-mutant="2" aria-pressed="true">
+                  <span class="switch-pill">ID #2</span>
+                  <span class="mutant-diff"><code>return sorted[...]</code> <span class="arrow">→</span> <code class="after">return undefined</code></span>
+                  <span class="mutant-status survived">見逃し (SURVIVED)</span>
+                </button>
+                <button class="mutant-row" type="button" data-mutant="3" aria-pressed="false">
+                  <span class="switch-pill">ID #3</span>
+                  <span class="mutant-diff"><code>sorted.length % 2 === 1</code> <span class="arrow">→</span> <code class="after">true</code></span>
+                  <span class="mutant-status survived">見逃し (SURVIVED)</span>
+                </button>
+              </div>
+
+              <pre class="twin-preview"><code id="twin-code"></code></pre>
+            </div>
+
+            <div class="switchboard-right">
+              <div class="mono" style="font-size:11px;color:var(--ink-muted);letter-spacing:0.06em;">
+                サンプル入力に対するブラウザ上の実測結果
+              </div>
+
+              <table class="probe-table">
+                <thead>
+                  <tr>
+                    <th>入力 xs</th>
+                    <th>双子の返り値</th>
+                    <th>正しい中央値</th>
+                    <th>性質は true?</th>
+                  </tr>
+                </thead>
+                <tbody id="probe-body"></tbody>
+              </table>
+
+              <div class="probe-verdict bad" id="probe-verdict"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02: FOUR PATTERNS -->
+    <section class="section" id="patterns">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">02 / 4つの検証パターン</div>
+          <div>
+            <h2 class="section-title">300行の実装ではなく、3行の性質をレビューする</h2>
+            <p class="section-intro">
+              純粋関数、高速化リファクタリング、状態を持つクラス、既存のユニットテストまで、使うAPIは <code>disprove</code>・<code>disproveModel</code>・<code>audit</code> の3つだけです。
+            </p>
+          </div>
+        </div>
+
+        <div class="pair-grid">
+          <article class="spec-block">
+            <span class="spec-tag">Pattern A · 不変条件</span>
+            <h3>性質を書く（<code>holds</code>）</h3>
+            <p>合計の保存、冪等性、上下限、往復変換など、あらゆる入力で成り立つべき条件を書きます。例外も失敗扱いなので <code>expect()</code> もそのまま使えます。</p>
+            <pre class="code-panel"><code>await disprove(allocateDiscount, {
+  given: [fc.array(fc.nat(100_000)), fc.nat(100_000)],
+  holds: {
+    "total drops by discount": (after, prices, discount) =>
+      sum(after) === Math.max(0, sum(prices) - discount),
+    "no price rises or goes negative": (after, prices) =>
+      after.every((p, i) => p >= 0 && p &lt;= prices[i]),
+  },
+});</code></pre>
+          </article>
+
+          <article class="spec-block">
+            <span class="spec-tag">Pattern B · 差分テスト</span>
+            <h3>素朴な仕様と突き合わせる（<code>matches</code>）</h3>
+            <p>遅くても絶対に間違えない6行の仕様を人間が書き、高速版をエージェントに書かせます。実装の変数名を変えただけの写しを渡すと <code>copied</code> で拒否します。</p>
+            <pre class="code-panel"><code>function countEveryUnit(intervals: [number, number][]) {
+  const covered = new Set&lt;number&gt;();
+  for (const [s, e] of intervals)
+    for (let t = s; t &lt; e; t++) covered.add(t);
+  return covered.size;
+}
+
+await disprove(totalCovered, {
+  given: [fc.array(interval)],
+  matches: countEveryUnit,
+});</code></pre>
+          </article>
+
+          <article class="spec-block">
+            <span class="spec-tag">Pattern C · ステートマシン</span>
+            <h3>状態を持つクラスを検証（<code>disproveModel</code>）</h3>
+            <p>本物のクラスと単純な <code>Map</code> や数値モデルを突き合わせ、食い違う最短の操作列を探し、ミューテーション監査まで自動で通します。</p>
+            <pre class="code-panel"><code>await disproveModel({
+  real: () => new Inventory(),
+  model: () => ({ stock: 0, reserved: new Map() }),
+  actions: {
+    restock: {
+      given: [qty],
+      real: (r, n) => r.restock(n),
+      model: (m, n) => void (m.stock += n),
+    },
+    reserve: { given: [id, qty], real: ..., model: ... },
+    cancel:  { given: [id], real: ..., model: ... },
+  },
+  holds: { "stock agrees": (r, m) => r.stock === m.stock },
+});</code></pre>
+          </article>
+
+          <article class="spec-block">
+            <span class="spec-tag">Pattern D · 既存テスト資産</span>
+            <h3>いまあるテストを採点（<code>audit</code>）</h3>
+            <p>既存のユニットテストを書き直さずに第2段階へ通せます。アサーションが見逃している行と演算子をピンポイントで列挙します。</p>
+            <pre class="code-panel"><code>await audit(
+  () => {
+    expect(allocateDiscount([1000, 1000], 200)).toEqual([900, 900]);
+    expect(allocateDiscount([1000, 3000], 400)).toEqual([900, 2700]);
+  },
+  { targets: [allocateDiscount], minScore: 0.9 },
+);</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03: CODING AGENTS -->
+    <section class="section" id="agents">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">03 / エージェント連携</div>
+          <div>
+            <h2 class="section-title">Claude Code・Cursor・Codex が迷わず直せる出力</h2>
+            <p class="section-intro">
+              すべての <code>DisproveError</code> は6種類の <code>verdict</code> と最小反例を持ちます。直すべき対象が「実装」「性質」「ジェネレータ」のどれなのか、1秒で判定できます。
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>verdict</th>
+                <th>起きていること</th>
+                <th>次に取るべきアクション</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="verdict-code">disproved</span></td>
+                <td>生成された入力が性質を破った</td>
+                <td>実装を修正し、出力された <code>cases</code> をオプションに残す</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">weak</span></td>
+                <td>バグ入り双子や <code>return undefined</code> でも通った</td>
+                <td><code>holds</code>・<code>matches</code> を強めるか、<code>given</code> を広げて未到達行を通す</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">flaky</span></td>
+                <td>同じ入力で異なる結果を返した</td>
+                <td>時刻・乱数・共有状態を引数で外から注入する</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">starved</span></td>
+                <td><code>when</code> / <code>fc.pre</code> で入力の大半が捨てられた</td>
+                <td><code>.map()</code> や <code>.chain()</code> で最初から有効な入力を作る</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">copied</span></td>
+                <td><code>matches</code> が対象関数と同じアルゴリズムになっている</td>
+                <td>総当たりなど独立した別アルゴリズムで仕様を書き直す</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-code">untestable</span></td>
+                <td>対象に変異可能なロジックが見つからなかった</td>
+                <td>本体の関数やクラスを <code>targets</code> に明示する</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p style="margin-top:18px;font-size:14.5px;color:var(--ink-2);">
+          <code>DISPROVE_REPORT=1</code> でPRに貼れる1行のエビデンスを出力します。通常のCIはソースコード由来の決定的シードで再現性を保ち、ナイトリージョブだけ <code>DISPROVE_SEED=random</code> で新しい入力を探索できます。
+        </p>
+      </div>
+    </section>
+
+    <!-- 04: COMPARISON -->
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">04 / ツール比較</div>
+          <div>
+            <h2 class="section-title">fast-check・Stryker との違い</h2>
+            <p class="section-intro">
+              競合ではなく役割分担です。<code>disprove</code> は <code>fast-check</code> の上にインメモリ監査を重ね、日常のテストループの中でミューテーション検査を完結させます。
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>比較軸</th>
+                <th class="col-highlight">disprove</th>
+                <th>fast-check</th>
+                <th>Stryker</th>
+                <th>手書きテスト</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>自動生成入力によるエッジケース発見</td>
+                <td class="col-highlight">あり（fast-check利用）</td>
+                <td>あり</td>
+                <td>なし</td>
+                <td>なし</td>
+              </tr>
+              <tr>
+                <td>ミューテーションによるテスト監査</td>
+                <td class="col-highlight">あり（第2段階で自動）</td>
+                <td>なし</td>
+                <td>あり</td>
+                <td>なし</td>
+              </tr>
+              <tr>
+                <td>空虚な性質（<code>return undefined</code>）検出</td>
+                <td class="col-highlight">あり（必須ミュータント）</td>
+                <td>なし</td>
+                <td>スコアのみ</td>
+                <td>なし</td>
+              </tr>
+              <tr>
+                <td>設定ファイル・ファイル書き換え</td>
+                <td class="col-highlight">不要（メモリ内V8双子）</td>
+                <td>不要</td>
+                <td>必要（<code>stryker.config</code>）</td>
+                <td>不要</td>
+              </tr>
+              <tr>
+                <td><code>allocateDiscountFixed</code> での実測時間</td>
+                <td class="col-highlight"><strong>0.7秒</strong>（<code>vitest run</code>・36バグ）</td>
+                <td>0.2秒未満（監査なし）</td>
+                <td>2.7秒（<code>stryker run</code>・26変異）</td>
+                <td>0.1秒未満</td>
+              </tr>
+              <tr>
+                <td>仕様のコピペ使い回し検出</td>
+                <td class="col-highlight">あり（<code>verdict: "copied"</code>）</td>
+                <td>なし</td>
+                <td>なし</td>
+                <td>なし</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05: ARCHITECTURE -->
+    <section class="section" id="how">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">05 / V8双子エンジン</div>
+          <div>
+            <h2 class="section-title">ファイルを一切書き換えない仕組み</h2>
+            <p class="section-intro">
+              V8のinspectorで関数が閉じ込めている変数を読み取り、<code>acorn</code>で構文木を書き換え、すべてのバグを整数スイッチ <code>__disprove__(id)</code> の裏に埋め込んだ双子をメモリ上で1回だけコンパイルします。
+            </p>
+          </div>
+        </div>
+
+        <div class="diagram-frame">
+          <img class="diagram-light" src="../assets/architecture-light.svg" alt="2段階反証パイプラインの図：第1段階でfast-checkが1000件の入力を試し、第2段階でV8双子のスイッチを切り替えてテストを監査する" width="860" height="330" loading="lazy" />
+          <img class="diagram-dark" src="../assets/architecture-dark.svg" alt="2段階反証パイプラインの図：第1段階でfast-checkが1000件の入力を試し、第2段階でV8双子のスイッチを切り替えてテストを監査する" width="860" height="330" loading="lazy" />
+        </div>
+
+        <div class="evidence-strip">
+          <div class="evidence-item">
+            <span class="evidence-big">865関数</span>
+            <p><code>lodash-es</code>・<code>date-fns</code>・<code>Ramda</code>・<code>semver</code>・<code>change-case</code> のプレーンデータ関数で検証。</p>
+          </div>
+          <div class="evidence-item">
+            <span class="evidence-big">794 / 794</span>
+            <p>変異可能なロジックに到達した794関数すべてで、双子が元の関数と同一に動作（Node.js 22・24・26）。</p>
+          </div>
+          <div class="evidence-item">
+            <span class="evidence-big">完全分離</span>
+            <p>モジュール変数は双子用に複製されるため本物のキャッシュを汚さず、ループカウンタで無限ループも即座に中断します。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06: FAQ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-index">06 / よくある質問と限界</div>
+          <div>
+            <h2 class="section-title">導入前に知っておくべきこと</h2>
+            <p class="section-intro">
+              証明との違い、バグ注入の範囲、CIでの再現性、Jest・Bunの動作条件。
+            </p>
+          </div>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>通過すれば数学的な証明になりますか？</summary>
+            <div class="faq-body">
+              <p>いいえ。1000件の入力とミューテーション監査を経た強い証拠ですが、形式証明ではありません。それで足りない1%のコードには <a href="https://lean-lang.org" target="_blank" rel="noopener">Lean</a> を使ってください。また要件そのものの書き間違いはどのツールにも見つけられないため、人間が読める短さに性質を保ちます。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>どこまでのコードにバグが注入されますか？</summary>
+            <div class="faq-body">
+              <p><code>fn</code> と、同じファイル内でそこから呼ばれる関数です。別ファイルの関数やクラスは <code>targets</code> に指定してください。privateメソッドやクロージャにも対応しています（クラスメソッド単体ではなくクラスを渡します）。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>CIが日によってランダムに落ちませんか？</summary>
+            <div class="faq-body">
+              <p>落ちません。デフォルトの <code>seed</code> は関数と性質のソースコードから決定的に算出されるため、同じコードには常に同じ判定を返します。ナイトリー実行で新しい入力を広げたいときだけ <code>DISPROVE_SEED=random</code> を指定してください。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Jest や Bun でも動きますか？</summary>
+            <div class="faq-body">
+              <p><strong>Jest</strong> では <code>fast-check</code> 5 と同様に ESM 変換設定を追加します：<code>transformIgnorePatterns: ["/node_modules/(?!(disprove|fast-check|pure-rand)/)"]</code>。</p>
+              <p><strong>Bun</strong> は V8 inspector を持たないため、第1段階のみ動作し第2段階は警告つきでスキップされます。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-band">
+      <div class="container">
+        <div class="cta-inner">
+          <div>
+            <h2>次にエージェントが書いた関数で、まず1回試してみてください。</h2>
+            <p>MITライセンス・実行時依存1つ・Node.js 22 / 24 / 26 で動作確認済み。</p>
+            <div class="cta-buttons">
+              <a class="btn-primary" href="https://github.com/karamage/disprove" target="_blank" rel="noopener">★ GitHubでスターをつける</a>
+              <a class="btn-secondary" href="https://github.com/karamage/disprove/tree/main/examples" target="_blank" rel="noopener">サンプルコードを見る</a>
+              <a class="btn-secondary" href="https://github.com/karamage/disprove/blob/main/skills/disprove/SKILL.md" target="_blank" rel="noopener">Agent Skillを読む</a>
+            </div>
+          </div>
+
+          <div class="install-stack" style="margin-bottom:0">
+            <div class="cmd-box">
+              <div class="cmd-code-wrap">
+                <span class="cmd-label">インストール</span>
+                <code class="cmd-code">npm i -D fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz</code>
+              </div>
+              <button class="copy-btn" type="button" data-copy="npm install --save-dev fast-check https://github.com/karamage/disprove/releases/download/v0.1.0/disprove-0.1.0.tgz">コピー</button>
+            </div>
+            <div class="cmd-box">
+              <div class="cmd-code-wrap">
+                <span class="cmd-label">エージェントスキル</span>
+                <code class="cmd-code">npx skills add karamage/disprove</code>
+              </div>
+              <button class="copy-btn" type="button" data-copy="npx skills add karamage/disprove">コピー</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="container colophon-inner">
+      <div>disprove v0.1.0 · MIT License · Powered by <a href="https://fast-check.dev" target="_blank" rel="noopener">fast-check</a></div>
+      <div class="colophon-links">
+        <a href="https://github.com/karamage/disprove" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/karamage/disprove/blob/main/README.ja.md" target="_blank" rel="noopener">README (日本語)</a>
+        <a href="../" lang="en" hreflang="en">English</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="https://github.com/karamage/disprove/issues" target="_blank" rel="noopener">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../app.js" defer></script>
+</body>
+</html>
