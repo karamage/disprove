@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 333" width="860" height="333" role="img" aria-label="disprove reporting a law that accepts undefined">
+<rect width="860" height="333" rx="10" fill="#0d1117"/><rect x=".5" y=".5" width="859" height="332" rx="10" fill="none" stroke="#30363d"/>
+<g fill="#30363d"><circle cx="24" cy="24" r="6"/><circle cx="44" cy="24" r="6"/><circle cx="64" cy="24" r="6"/></g>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14.5" xml:space="preserve">
+<text x="26" y="70"><tspan fill="#e6edf3">$ npx vitest run median</tspan></text>
+<text x="26" y="116"><tspan fill="#ff7b72">DisproveError: median passed 1000 inputs, but so did broken versions of it:</tspan></text>
+<text x="26" y="139"><tspan fill="#ff7b72">15 of 18 injected bugs were caught (83%, but even returning undefined goes unnoticed).</tspan></text>
+<text x="26" y="185"><tspan fill="#c9d1d9">Everything still passed with the code changed like this:</tspan></text>
+<text x="26" y="208"><tspan fill="#8b949e">  median.ts:3</tspan><tspan fill="#c9d1d9">  sorted.length / 2</tspan><tspan fill="#8b949e">  →  </tspan><tspan fill="#ffa657">sorted.length * 2</tspan></text>
+<text x="26" y="231"><tspan fill="#8b949e">  median.ts:4</tspan><tspan fill="#c9d1d9">  return sorted.length % 2 === 1 ? ...</tspan><tspan fill="#8b949e">  →  </tspan><tspan fill="#ffa657">return undefined</tspan></text>
+<text x="26" y="254"><tspan fill="#8b949e">  median.ts:4</tspan><tspan fill="#c9d1d9">  sorted.length % 2 === 1</tspan><tspan fill="#8b949e">  →  </tspan><tspan fill="#ffa657">true</tspan></text>
+<text x="26" y="300"><tspan fill="#c9d1d9">Tighten the checks so that these would fail, or widen the inputs to reach the code.</tspan></text>
+</g></svg>

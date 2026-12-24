@@ -1,0 +1,28 @@
+{
+  "name": "disprove",
+  "version": "0.1.0",
+  "description": "Property-based testing for code you didn't write. Finds the bug with fast-check, then injects bugs of its own to check that your properties would have noticed.",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }, "./package.json": "./package.json" },
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "skills"],
+  "sideEffects": false,
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run build && npm test",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run check"
+  },
+  "dependencies": { "acorn": "^8.15.0" },
+  "peerDependencies": { "fast-check": "^4.11.0 || ^5.0.0" },
+  "devDependencies": { "@types/node": "^22.0.0", "fast-check": "^5.0.1", "typescript": "^7.1.2", "vitest": "^5.1.2" },
+  "keywords": ["property-based testing", "mutation testing", "fast-check", "ai", "agents", "claude-code", "codex", "cursor", "testing", "differential testing", "vitest", "jest", "quickcheck", "fuzzing"],
+  "license": "MIT",
+  "author": "karamage",
+  "repository": { "type": "git", "url": "git+https://github.com/karamage/disprove.git" },
+  "homepage": "https://github.com/karamage/disprove#readme",
+  "bugs": "https://github.com/karamage/disprove/issues"
+}
